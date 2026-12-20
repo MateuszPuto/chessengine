@@ -7,16 +7,13 @@ import random
 import copy
 
 ##Hyperparameters
-cParam = 2
+beta = 2
 scale = 0.8
 minimalActionValue = 0.001
 
-cLog = math.log(cParam)
-normParam = 1/(-math.log(scale, cParam))
-
 def z(x):
-    '''Assuming the input is number between 0 and 1'''
-    return 1/(-normParam * math.log(x*scale, cParam))
+    """Maps signed value [-1, 1] to positive exploration weight."""
+    return math.exp(beta * x)
 
 class Fraction:
     def __init__(self, x, y, av):
@@ -28,13 +25,12 @@ class Fraction:
         return self.x[i] / self.y
     
     def modify_by_delta(self, i, actionValue):
-        actionValue = max(actionValue, minimalActionValue)
         delta = z(actionValue) - self.x[i]
 
         self.x[i] += delta
         self.y += delta
         self.av[i] = actionValue
-
+    
 def evaluate(position, nn, encoder):
     embedding = encoder.encode(bitboards.bitboard_to_cnn_input(bitboards.bitboard(position)).unsqueeze(0).cuda()).view(1, -1)
     return nn(embedding.cuda().unsqueeze(0))
@@ -98,10 +94,10 @@ class Mcts:
             node = self.expand(node)
             self.backup(node)
     
-        bestNode, value = None, 0
-        
+        bestNode, value = None, -float("inf")
+
         for child in self.root.childNodes:
-            if child.actionValue and child.actionValue > value:
+            if child.actionValue is not None and child.actionValue > value:
                 bestNode = child
                 value = child.actionValue
                 
@@ -140,13 +136,13 @@ class Mcts:
         return n
     
     def backup(self, n):
-        while n.parentNode != None:
-            val = 1 - n.actionValue
-            nnum = n.nodeNum 
-            
+        while n.parentNode is not None:
+            val = -n.actionValue
+            nnum = n.nodeNum
+
             n = n.parentNode
             probability = n.choiceProbability
-            
+
             delta = val - n.actionValue
             n.actionValue += probability.value(nnum) * delta
             probability.modify_by_delta(nnum, n.actionValue)
