@@ -51,6 +51,8 @@ As noted earlier the classical Alpha-beta search is specialized to deal with one
 ## Training pipeline
 Engine learns to draw by repetition using one of the drawing rules in chess such as threefold repetition, 50 move rule etc. The cause seems to be the function preference for 0.0 reward to possible -1.0 outcome. I am currently trying to find a way to circumvent the issue by not recording the max-ply draw in dataset, undersampling draw outcomes, assigning negative reward for draws but for now I have not found one clean way to avoid the drawing issue. It seems that chess is harder to train the model compared to some other games where reward is binary ie. either win or loss.
 
+The solution to the drawing problem seems to be to go from modelling the loss to modelling the energies. For now I'm retraining the model using the energy based loss.
+
 # Logs
 - Layerwise training of autoencoder from 700 loss (0.68 pawn diff per repr. square) to 23 loss (~0.02).
 - Layerwise retraining of autoencoder up to under 10 loss (~0.01).
